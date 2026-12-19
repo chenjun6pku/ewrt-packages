@@ -2,7 +2,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=minieap
 PKG_VERSION:=0.93
-PKG_RELEASE:=3
+PKG_RELEASE:=4
 
 PKG_SOURCE_PROTO:=git
 PKG_SOURCE_URL:=https://github.com/chenjun6pku/minieap.git
@@ -46,8 +46,6 @@ define Package/minieap/install
 	$(INSTALL_BIN) $(PKG_BUILD_DIR)/minieap $(1)/usr/sbin/minieap
 	$(INSTALL_DIR) $(1)/etc
 	$(INSTALL_CONF) ./files/minieap.conf $(1)/etc/minieap.conf
-	$(INSTALL_DIR) $(1)/etc/init.d
-	$(INSTALL_BIN) ./files/minieap.init $(1)/etc/init.d/minieap
 endef
 
 $(eval $(call BuildPackage,minieap))
