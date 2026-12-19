@@ -53,7 +53,7 @@ return view.extend({
 			const statusContainer = E('p', { 'id': 'service_status' }, E('em', {}, _('Collecting data…')));
 			poll.add(async () => {
 				const isRunning = await getServiceStatus('edunet');
-				console.log('isRunning: ', isRunning);
+				// console.log('isRunning: ', isRunning);
 				dom.content(statusContainer, renderStatus(isRunning));
 			});
 			return E('div', { 'class': 'cbi-section' }, [statusContainer]);
@@ -84,7 +84,10 @@ return view.extend({
 		o.default = 'password';
 		o.placeholder = 'password';
 
-		o = s.taboption('auth', widgets.NetworkSelect, 'nic', _('Network Interface'));
+		o = s.taboption('auth', widgets.DeviceSelect, 'nic',
+			_('Network Interface'));
+		o.noaliases = true;
+		o.rmempty = false;
 
 		o = s.taboption('general', form.Value, 'stage_timeout',
 			_('Stage Timeout'),
@@ -115,7 +118,7 @@ return view.extend({
 			_('Auth Rounds'),
 			_('Number of authentication rounds required [Default: 1]'));
 		o.datatype = 'uinteger';
-		o.placeholder = '1';	
+		o.placeholder = '1';
 
 		o = s.taboption('general', form.Value, 'max_retries',
 			_('Max Retries'),
@@ -149,9 +152,9 @@ return view.extend({
 			_('DHCP mode: [Default: DHCP After Auth]'));
 		o.value('0', _('No DHCP'));
 		o.value('1', _('Secondary Auth'));
-		o.value('2', _('DHCP Before Auth'));
-		o.value('3', _('DHCP After Auth'));
-		o.default = '3';
+		o.value('2', _('DHCP After Auth'));
+		o.value('3', _('DHCP Before Auth'));
+		o.default = '2';
 
 		o = s.taboption('advanced', form.Value, 'dhcp_script',
 			_('DHCP Script'),
@@ -161,12 +164,13 @@ return view.extend({
 			_('Custom Ruijie Option'),
 			_('Custom authentication field in hexadecimal format [Default: None]'));
 
+		// 中文 service 字段暂时隐藏，使用 minieap 默认值 internet。
+		// 后续自定义版本可恢复以下配置。
 		// o = s.taboption('advanced', form.Value, 'service',
 		// 	_('Service Name'),
 		// 	_('Custom service name for authentication [Default: internet]'));
 		// o.optional = true;
-		// o.value('internet');
-		// o.rmempty = false;
+		// o.default = 'internet';
 
 		o = s.taboption('advanced', form.Value, 'version_str',
 			_('Version String'),
@@ -276,7 +280,7 @@ return view.extend({
 	handleSaveApply: async function (ev, mode) {
 		try {
 			const now = Math.floor(Date.now() / 1000);
-			console.log('同步当前时间：', new Date(now * 1000).toLocaleString());
+			// console.log('同步当前时间：', new Date(now * 1000).toLocaleString());
 			await this.handleSave(ev);
 			await callSetLocaltime(now);
 			await ui.changes.apply(mode == '0');

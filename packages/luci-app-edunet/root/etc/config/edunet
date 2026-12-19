@@ -2,8 +2,8 @@ config edunet 'general'
         option enabled '0'
         option username 'username'
         option password 'password'
-        option level '1'
-        option nic 'wan'
+        option dhcp_type '2'
+        # option service 'internet'
 
 config schedule
         option enabled '0'

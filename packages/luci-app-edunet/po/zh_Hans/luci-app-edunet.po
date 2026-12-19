@@ -167,6 +167,18 @@ msgstr "小时"
 msgid "Log"
 msgstr "Log"
 
+#: applications/luci-app-edunet/htdocs/luci-static/resources/view/edunet/log.js:87
+msgid "EDUNET Log"
+msgstr "EDUNET 日志"
+
+#: applications/luci-app-edunet/htdocs/luci-static/resources/view/edunet/log.js:90
+msgid "Plugin Log"
+msgstr "插件日志"
+
+#: applications/luci-app-edunet/htdocs/luci-static/resources/view/edunet/log.js:91
+msgid "Core Log"
+msgstr "核心日志"
+
 #: applications/luci-app-edunet/htdocs/luci-static/resources/view/edunet/edunet.js:177
 msgid "Max DHCP Count"
 msgstr "最大 DHCP 次数"

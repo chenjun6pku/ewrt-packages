@@ -5,75 +5,343 @@ START=99
 STOP=10
 
 PROG=/usr/sbin/minieap
-SERVICE_NAME=minieap
+SERVICE_NAME=edunet
 CONFIG_FILE=edunet
-ACTIVE_FILE="/tmp/edunet.active"
+
 CRON_COMMENT="# edunet_schedule"
+CRON_DIR="/etc/crontabs"
+CRON_FILTER='[[:space:]]+# edunet_schedule[[:space:]]*$'
 CRON_START="/etc/init.d/edunet start"
 CRON_STOP="/etc/init.d/edunet stop"
+CRON_LOCK="/var/lock/edunet-cron.lock"
+cron_invalid=0
 
-log_message() {
-    logger -p daemon.info -t "${SERVICE_NAME}[$$]" "[$(date '+%Y/%m/%d %H:%M:%S')][I] [PROCD] $1"
+log() {
+    local level="$1"
+    local component="$2"
+    shift 2
+    local priority="daemon.info"
+
+    case "$level" in
+        debug) priority="daemon.debug" ;;
+        info) priority="daemon.info" ;;
+        notice) priority="daemon.notice" ;;
+        warning) priority="daemon.warning" ;;
+        err) priority="daemon.err" ;;
+    esac
+
+    logger -p "$priority" -t "${SERVICE_NAME}[$$]" -- "[$component] $*"
 }
-add_cron_job() {
+
+append_rj_option() {
+    [ -n "$1" ] && procd_append_param command --rj-option "$1"
+}
+
+read_crontab() {
+    if [ ! -e "${CRON_DIR}/root" ]; then
+        return 0
+    fi
+
+    if ! crontab -c "$CRON_DIR" -l 2>/dev/null; then
+        log err CRON "Failed to read ${CRON_DIR}/root, aborting without changes"
+        return 1
+    fi
+}
+
+filter_edunet_lines() {
+    local rc
+
+    grep -vE "$CRON_FILTER" || {
+        rc=$?
+        [ "$rc" -eq 1 ]
+    }
+}
+
+normalize_weekday() {
+    local input="$1"
+    local old_ifs token start end result=""
+
+    if [ "$input" = "*" ]; then
+        printf '*\n'
+        return 0
+    fi
+
+    old_ifs="$IFS"
+    IFS=,
+    for token in $input; do
+        case "$token" in
+            *-*)
+                start="${token%%-*}"
+                end="${token#*-}"
+                if [ "$start" -gt "$end" ]; then
+                    IFS="$old_ifs"
+                    return 1
+                fi
+                if [ "$end" -eq 7 ]; then
+                    case "$start" in
+                        7) token="0" ;;
+                        6) token="6,0" ;;
+                        *) token="${start}-6,0" ;;
+                    esac
+                fi
+                ;;
+            7)
+                token="0"
+                ;;
+        esac
+        if [ -n "$result" ]; then
+            result="${result},${token}"
+        else
+            result="$token"
+        fi
+    done
+    IFS="$old_ifs"
+
+    printf '%s\n' "$result"
+}
+
+emit_cron_job() {
     local section="$1"
-    local enabled hour minute weekday action_val action_cmd
+    local enabled hour minute weekday cron_weekday action_val action_cmd
+
     config_get_bool enabled "$section" 'enabled' 0
-    [ "$enabled" -eq 0 ] && return
+    [ "$enabled" -eq 0 ] && return 0
+
     config_get hour "$section" 'hour' '0'
     config_get minute "$section" 'minute' '0'
     config_get weekday "$section" 'weekday' '*'
     config_get action_val "$section" 'action' '0'
-    config_get desc "$section" 'desc' 'N/A'
 
     case "$hour" in
-        ''|*[!0-9]*) log_message "Invalid schedule hour: '$hour'"; return ;;
+        ''|*[!0-9]*)
+            log err CRON "Invalid schedule hour '$hour', aborting cron sync"
+            cron_invalid=1
+            return 1
+            ;;
     esac
     case "$minute" in
-        ''|*[!0-9]*) log_message "Invalid schedule minute: '$minute'"; return ;;
+        ''|*[!0-9]*)
+            log err CRON "Invalid schedule minute '$minute', aborting cron sync"
+            cron_invalid=1
+            return 1
+            ;;
     esac
-    [ "$hour" -le 23 ] || { log_message "Invalid schedule hour: '$hour'"; return; }
-    [ "$minute" -le 59 ] || { log_message "Invalid schedule minute: '$minute'"; return; }
+    if [ "$hour" -gt 23 ]; then
+        log err CRON "Invalid schedule hour '$hour', aborting cron sync"
+        cron_invalid=1
+        return 1
+    fi
+    if [ "$minute" -gt 59 ]; then
+        log err CRON "Invalid schedule minute '$minute', aborting cron sync"
+        cron_invalid=1
+        return 1
+    fi
     case "$weekday" in
-        ''|*[!0-9*,-]*) log_message "Invalid schedule weekday: '$weekday'"; return ;;
+        ''|*[!0-9*,-]*)
+            log err CRON "Invalid schedule weekday '$weekday', aborting cron sync"
+            cron_invalid=1
+            return 1
+            ;;
     esac
-    printf '%s\n' "$weekday" | grep -Eq '^(\*|([1-7](-[1-7])?)(,[1-7](-[1-7])?)*)$' || {
-        log_message "Invalid schedule weekday: '$weekday'"
-        return
+    if ! printf '%s\n' "$weekday" | grep -Eq '^(\*|([0-7](-[0-7])?)(,[0-7](-[0-7])?)*)$'; then
+        log err CRON "Invalid schedule weekday '$weekday', aborting cron sync"
+        cron_invalid=1
+        return 1
+    fi
+    cron_weekday="$(normalize_weekday "$weekday")" || {
+        log err CRON "Invalid schedule weekday '$weekday', aborting cron sync"
+        cron_invalid=1
+        return 1
+    }
+    case "$action_val" in
+        0|1) ;;
+        *)
+            log err CRON "Invalid schedule action '$action_val', aborting cron sync"
+            cron_invalid=1
+            return 1
+            ;;
+    esac
+
+    if [ "$action_val" = "0" ]; then
+        action_cmd="$CRON_STOP"
+    else
+        action_cmd="$CRON_START"
+    fi
+
+    printf '%s %s * * %s %s %s\n' "$minute" "$hour" "$cron_weekday" "$action_cmd" "$CRON_COMMENT"
+}
+
+generate_cron_jobs() {
+    local general_enabled
+
+    config_load "$CONFIG_FILE"
+    config_get_bool general_enabled "general" 'enabled' 0
+    [ "$general_enabled" -eq 1 ] || return 0
+
+    cron_invalid=0
+    config_foreach emit_cron_job schedule
+
+    [ "$cron_invalid" -eq 0 ] || return 1
+}
+
+ensure_cron_running() {
+    if [ ! -x /etc/init.d/cron ]; then
+        log err CRON "Cron service is not available"
+        return 1
+    fi
+
+    if /etc/init.d/cron running >/dev/null 2>&1; then
+        return 0
+    fi
+
+    log info CRON "Cron service is not running, starting it"
+    if ! /etc/init.d/cron start >/dev/null 2>&1; then
+        log err CRON "Failed to start cron service"
+        return 1
+    fi
+}
+
+rewrite_crontab() {
+    local include_jobs="$1"
+    local current foreign jobs new
+
+    if [ "$include_jobs" -eq 1 ]; then
+        jobs="$(generate_cron_jobs)" || {
+            log err CRON "Schedule configuration invalid, keeping existing crontab"
+            return 1
+        }
+    else
+        jobs=""
+    fi
+
+    current="$(read_crontab)" || return 1
+
+    foreign="$(printf '%s\n' "$current" | filter_edunet_lines)" || {
+        log err CRON "Failed to filter crontab, aborting cron sync"
+        return 1
     }
 
-    [ "$action_val" = "0" ] && action_cmd=$CRON_STOP || action_cmd=$CRON_START
-    (crontab -l 2>/dev/null; printf '%s %s * * %s %s %s\n' "$minute" "$hour" "$weekday" "$action_cmd" "$CRON_COMMENT") | crontab -
-    log_message "Added cron job: '$desc' ($minute $hour * * $weekday $action_cmd)"
+    new="$foreign"
+    if [ -n "$jobs" ]; then
+        if [ -n "$new" ]; then
+            new="${new}
+${jobs}"
+        else
+            new="$jobs"
+        fi
+    fi
+
+    if [ "$new" = "$current" ]; then
+        log debug CRON "Crontab unchanged, skipping write"
+    else
+        if ! {
+            if [ -n "$new" ]; then
+                printf '%s\n' "$new"
+            else
+                printf ''
+            fi
+        } | crontab -c "$CRON_DIR" -; then
+            log err CRON "Failed to install crontab, aborting cron sync"
+            return 1
+        fi
+        log info CRON "Updated edunet cron jobs"
+    fi
+
+    # Start cron after writing so /etc/crontabs/root exists when cron
+    # validates the spool directory and watches the file.
+    if [ "$include_jobs" -eq 1 ] && [ -n "$jobs" ]; then
+        ensure_cron_running || return 1
+    fi
 }
+
+run_cron_locked() {
+    if ! mkdir -p /var/lock; then
+        log err CRON "Failed to create /var/lock, aborting cron operation"
+        return 1
+    fi
+
+    (
+        attempt=0
+        while ! flock -n -x 9; do
+            if [ "$attempt" -ge 5 ]; then
+                log err CRON "Failed to lock cron state, aborting cron operation"
+                exit 1
+            fi
+            attempt=$((attempt + 1))
+            sleep 1
+        done
+        "$@"
+        rc=$?
+        flock -u 9
+        exit "$rc"
+    ) 9>"$CRON_LOCK"
+}
+
 sync_cron() {
-    log_message "Syncing cron jobs from UCI configuration..."
-    config_load "$CONFIG_FILE"
-    crontab -l | grep -v "$CRON_COMMENT" | crontab -
-    local general_enabled
-    config_get_bool general_enabled "general" 'enabled' 0
-    [ "$general_enabled" -eq 0 ] && return
-    config_foreach add_cron_job schedule
-    log_message "Cron sync complete."
+    run_cron_locked rewrite_crontab 1
+}
+
+remove_edunet_cron() {
+    run_cron_locked rewrite_crontab 0
 }
 
 start_service() {
-    local enabled
+    local enabled username password nic stage_timeout wait_after_fail max_fail no_auto_reauth
+    local auth_round max_retries if_impl heartbeat eap_bcast_addr dhcp_type dhcp_script
+    local version_str max_dhcp_count fake_dns1 fake_dns2 fake_serial
+
+    # At boot, only register the service and its triggers in procd.
+    # minieap is started later when the user triggers reload/start.
+    if [ "$action" = "boot" ]; then
+        log info BOOT "EDUNET is ready and waiting for user start"
+        return 0
+    fi
+
     config_load "$CONFIG_FILE"
     config_get_bool enabled "general" 'enabled' 0
 
-    if [ "$enabled" -eq 0 ] || [ ! -f "$ACTIVE_FILE" ]; then
-        echo "[START_SERVICE]: edunet is not allow running" >> "$ACTIVE_FILE"
-        log_message "START: Service is not allow to start"
+    if [ "$enabled" -eq 0 ]; then
+        log info START "Service is disabled and stop start"
+        remove_edunet_cron || log err START "Cron cleanup failed"
         return 0
     fi
-    log_message "START: Preparing to start minieap process"
-    local username password nic level stage_timeout wait_after_fail max_fail no_auto_reauth auth_round max_retries
-    local if_impl heartbeat eap_bcast_addr dhcp_type dhcp_script version_str max_dhcp_count fake_dns1 fake_dns2 fake_serial 
 
-    config_get username  "general" 'username'
-    config_get password  "general" 'password'
-    config_get nic "general" 'nic' 'wan'
+    [ -x "$PROG" ] || {
+        log err VALIDATE "Program '$PROG' is not executable"
+        exit 1
+    }
+
+    config_get username "general" 'username'
+    config_get password "general" 'password'
+    config_get nic "general" 'nic'
+
+    [ -n "$username" ] || {
+        log err VALIDATE "Username is empty"
+        exit 1
+    }
+    [ -n "$password" ] || {
+        log err VALIDATE "Password is empty"
+        exit 1
+    }
+    [ -n "$nic" ] || {
+        log err VALIDATE "Network interface is empty"
+        exit 1
+    }
+    case "$nic" in
+        */*|.|..)
+            log err VALIDATE "Invalid network interface '$nic'"
+            exit 1
+            ;;
+    esac
+    [ -e "/sys/class/net/$nic" ] || {
+        log err VALIDATE "Interface '$nic' not found"
+        exit 1
+    }
+    [ "$(cat "/sys/class/net/$nic/type" 2>/dev/null || true)" = "1" ] || {
+        log err VALIDATE "Interface '$nic' is not an Ethernet device"
+        exit 1
+    }
+
     config_get stage_timeout "general" 'stage_timeout' ''
     config_get wait_after_fail "general" 'wait_after_fail' ''
     config_get max_fail "general" 'max_fail' ''
@@ -85,12 +353,13 @@ start_service() {
     config_get eap_bcast_addr "general" 'eap_bcast_addr' '0'
     config_get dhcp_type "general" 'dhcp_type' '2'
     config_get dhcp_script "general" 'dhcp_script' ''
-    config_get service "general" 'service' ''
     config_get version_str "general" 'version_str' ''
     config_get max_dhcp_count "general" 'max_dhcp_count' ''
     config_get fake_dns1 "general" 'fake_dns1' ''
     config_get fake_dns2 "general" 'fake_dns2' ''
     config_get fake_serial "general" 'fake_serial' ''
+
+    log info START "Starting edunet service on interface '$nic'"
 
     procd_open_instance edunet
     procd_set_param command "$PROG"
@@ -99,7 +368,7 @@ start_service() {
     procd_append_param command --nic "$nic"
     procd_append_param command --daemonize "0"
     procd_append_param command --module "rjv3"
-    procd_append_param command --service "$(printf '\xd3\xd0\xcf\xdf\x31\x78\xc9\xcf\xcd\xf8')"
+    config_list_foreach "general" 'rj_option' append_rj_option
     [ "$no_auto_reauth" -eq 1 ] && procd_append_param command --no-auto-reauth
     [ -n "$stage_timeout" ] && procd_append_param command --stage-timeout "$stage_timeout"
     [ -n "$wait_after_fail" ] && procd_append_param command --wait-after-fail "$wait_after_fail"
@@ -111,7 +380,6 @@ start_service() {
     procd_append_param command --eap-bcast-addr "$eap_bcast_addr"
     procd_append_param command --dhcp-type "$dhcp_type"
     [ -n "$dhcp_script" ] && procd_append_param command --dhcp-script "$dhcp_script"
-    # [ -n "$service" ] && procd_append_param command --service "$(printf '%s' $service | iconv -f UTF-8 -t GBK)"
     [ -n "$version_str" ] && procd_append_param command --version-str "$version_str"
     [ -n "$max_dhcp_count" ] && procd_append_param command --max-dhcp-count "$max_dhcp_count"
     [ -n "$fake_dns1" ] && procd_append_param command --fake-dns1 "$fake_dns1"
@@ -121,23 +389,18 @@ start_service() {
     procd_set_param stdout 1
     procd_set_param stderr 1
     procd_close_instance
-    log_message "START: Procd instance for minieap created and started"
+    sync_cron || log err START "Cron sync failed after service start"
 }
+
 stop_service() {
-    log_message "STOP: Service instance is being stopped by procd"
+    log info STOP "Stopping edunet service"
 }
-reload_service() {
-    log_message "RELOAD: Reload triggered"
-    stop
-    sync_cron
+
+boot() {
+    remove_edunet_cron || log err CRON "Failed to remove edunet cron jobs on boot"
     start
 }
-boot(){
-    log_message "BOOT: Device boot detected, running boot-time tasks"
-    crontab -l | grep -v "$CRON_COMMENT" | crontab -
-    start
-}
+
 service_triggers() {
-    log_message "TRIGGERS: Setting up UCI reload trigger"
     procd_add_reload_trigger "$CONFIG_FILE"
 }

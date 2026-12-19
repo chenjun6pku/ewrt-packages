@@ -1,26 +1,22 @@
 {
-    "luci-app-minieap": {
+    "luci-app-edunet": {
         "description": "Allow access to EDUNET service and configuration",
         "read": {
             "uci": [
-                "edunet"
+                "edunet",
+                "system"
             ],
             "ubus": {
                 "service": [
                     "list"
+                ],
+                "log": [
+                    "read"
                 ]
             },
             "file": {
-                "/sbin/logread": [
-                    "stat"
-                ],
-                "/sbin/logread -e ^": [
-                    "exec"
-                ],
-                "/usr/sbin/logread": [
-                    "stat"
-                ],
-                "/usr/sbin/logread -e ^": [
+                "/usr/libexec/syslog-wrapper": [
+                    "stat",
                     "exec"
                 ]
             }

@@ -7,7 +7,7 @@
 		}
 	},
 	"admin/services/edunet/setting": {
-		"title": "Setting",
+		"title": "Settings",
 		"order": 10,
 		"action": {
 			"type": "view",

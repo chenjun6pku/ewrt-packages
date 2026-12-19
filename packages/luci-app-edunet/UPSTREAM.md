@@ -1,17 +1,14 @@
 # luci-app-edunet
 
-- Upstream: https://github.com/chenjun6pku/luci-app-edunet
-- Ref: 688cf9513fa170d377cda910d2dc7a8f7ceaca49
-- Commit: 688cf9513fa170d377cda910d2dc7a8f7ceaca49
-- Snapshot: 2026-10-21
-- License: Apache-2.0 (declared in the upstream Makefile; the snapshot has no LICENSE file)
-- Local changes:
-  - added `+luci-base` to `LUCI_DEPENDS` in the package Makefile;
-  - fixed the `--auth-round` option spelling in the init script;
-  - added validation for cron hour/minute/weekday values and switched to
-    `printf` when writing the crontab line (security hardening);
-  - made `root/etc/init.d/edunet` executable (0755) so the init script can
-    be enabled and started.
+- Upstream: https://github.com/chenjun6pku/luci-app-edunet (private)
+- Branch: develop
+- Commit: c89796cfc24a912eef4b4b913ea1a2d1fc12dee4
+- Snapshot: 2026-12-19
+- License: Apache-2.0 (upstream LICENSE included)
+- Local changes: none beyond importing the develop snapshot and updating this
+  provenance file. The develop branch includes the feed's previous local
+  adaptations and further changes.
 
-The LuCI JS view, UCI config, ACL, and menu files are otherwise unchanged
-from the pinned commit.
+The package is vendored because the upstream repository is private and cannot
+be fetched by the public feed build. The source files are an unmodified
+snapshot of the develop branch; only this UPSTREAM.md is feed metadata.
