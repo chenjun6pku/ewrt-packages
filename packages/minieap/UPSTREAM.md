@@ -2,8 +2,10 @@
 
 - Upstream: https://github.com/updateing/minieap
 - Fork: https://github.com/chenjun6pku/minieap
-- Version: v0.93
-- Commit: 9e10f320a9fce46c8f4286324a0fc70e572f61dc
+- Branch: scau
+- Version: v0.93 (scau branch includes 5 commits after v0.93)
+- Commit: 7fe22d4b95e88f6cc609b97086e2b9e3a39ebe2e
+- Snapshot: 2026-12-19
 - License: GPL-3.0-only
 - Source layout: not vendored; downloaded from the fork by PKG_SOURCE_*
 - OpenWrt recipe reference: https://github.com/BoringCat/minieap-openwrt
@@ -11,5 +13,7 @@
 - Local changes: OpenWrt Makefile, procd init script, default config
 - Patches: none
 
-The source is intentionally not modified or vendored here. If the fork is
-modified, update PKG_SOURCE_VERSION and PKG_RELEASE.
+The scau branch adds fixes after v0.93 and sets the rjv3 default service
+name to the SCAU GBK service name. The source is intentionally not modified
+or vendored here. If the fork is modified, update PKG_SOURCE_VERSION,
+PKG_MIRROR_HASH and PKG_RELEASE.
