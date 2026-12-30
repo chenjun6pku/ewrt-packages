@@ -6,9 +6,12 @@ BUILD_VERSION="${FEED_BUILD_VERSION:-@BUILD_VERSION@}"
 KEYRING_URL="$BASE_URL/keys/keyring.sha256"
 KEYRING_BASE_URL="$BASE_URL/keys"
 KEYRING_DIR="/etc/apk/keys"
-LEGACY_KEY_URL="$BASE_URL/public-key.pem"
-LEGACY_KEY_PATH="/etc/apk/keys/openwrt-packages.pem"
-FEEDS_FILE="/etc/apk/repositories.d/customfeeds.list"
+KEY_NAME="ewrt-packages.pem"
+KEY_PATH="$KEYRING_DIR/$KEY_NAME"
+FALLBACK_KEY_URL="$BASE_URL/public-key.pem"
+FEEDS_FILE="/etc/apk/repositories.d/ewrt-packages.list"
+LEGACY_FEEDS_FILE="/etc/apk/repositories.d/customfeeds.list"
+LEGACY_BASE_URL="https://chenjun6pku.github.io/openwrt-packages"
 
 [ "$(id -u)" = "0" ] || {
 	echo "Please run this script as root." >&2
@@ -42,8 +45,8 @@ case "${DISTRIB_ARCH:-}" in
 		;;
 esac
 
-FEED_URL="$BASE_URL/$BUILD_VERSION/$arch/custom/packages.adb"
-TMP_DIR="$(mktemp -d /tmp/openwrt-packages-keys.XXXXXX)"
+FEED_URL="$BASE_URL/$BUILD_VERSION/$arch/ewrt-packages/packages.adb"
+TMP_DIR="$(mktemp -d /tmp/ewrt-packages-keys.XXXXXX)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 
 fetch() {
@@ -57,10 +60,10 @@ fetch() {
 	fi
 }
 
-install_legacy_key() {
-	key_path="$TMP_DIR/openwrt-packages.pem"
+install_fallback_key() {
+	key_path="$TMP_DIR/$KEY_NAME"
 	echo "Downloading feed signing key..."
-	fetch "$LEGACY_KEY_URL" "$key_path" || {
+	fetch "$FALLBACK_KEY_URL" "$key_path" || {
 		echo "Unable to download the feed signing key." >&2
 		return 1
 	}
@@ -77,15 +80,15 @@ install_legacy_key() {
 		return 1
 	}
 	mkdir -p "$KEYRING_DIR"
-	cat "$key_path" > "$LEGACY_KEY_PATH"
-	chmod 644 "$LEGACY_KEY_PATH"
+	cat "$key_path" > "$KEY_PATH"
+	chmod 644 "$KEY_PATH"
 	mkdir -p "$KEYRING_DIR"
 	chmod 755 "$KEYRING_DIR"
 }
 
 # Returns:
 #   0 = keyring installed and verified
-#   2 = keyring manifest unavailable (caller may use the legacy single key)
+#   2 = keyring manifest unavailable (caller may use the fallback single key)
 #   1 = keyring manifest or a key is invalid (fail closed)
 install_keyring() {
 	manifest="$TMP_DIR/keyring.sha256"
@@ -123,7 +126,7 @@ install_keyring() {
 			return 1
 		}
 		case "$name" in
-			openwrt-packages*.pem) ;;
+			ewrt-packages*.pem) ;;
 			*)
 				echo "Invalid key name in keyring: $name" >&2
 				return 1
@@ -147,8 +150,8 @@ install_keyring() {
 		echo "Duplicate key name in keyring." >&2
 		return 1
 	}
-	grep -qx 'openwrt-packages.pem' "$names" || {
-		echo "Keyring is missing the legacy openwrt-packages.pem alias." >&2
+	grep -qx "$KEY_NAME" "$names" || {
+		echo "Keyring is missing the active $KEY_NAME key." >&2
 		return 1
 	}
 
@@ -193,7 +196,7 @@ install_keyring() {
 		mv -f "$TMP_DIR/$name" "$KEYRING_DIR/$name"
 	done < "$names"
 
-	for key in "$KEYRING_DIR"/openwrt-packages*.pem; do
+	for key in "$KEYRING_DIR"/ewrt-packages*.pem "$KEYRING_DIR"/openwrt-packages*.pem; do
 		[ -f "$key" ] || continue
 		base="${key##*/}"
 		grep -qx "$base" "$names" || rm -f "$key"
@@ -204,21 +207,38 @@ install_keyring() {
 keyring_status=0
 install_keyring || keyring_status=$?
 if [ "$keyring_status" -eq 2 ]; then
-	if [ -s "$LEGACY_KEY_PATH" ]; then
-		echo "WARNING: keyring manifest unavailable; keeping existing key $LEGACY_KEY_PATH" >&2
+	if [ -s "$KEY_PATH" ]; then
+		echo "WARNING: keyring manifest unavailable; keeping existing key $KEY_PATH" >&2
 	else
-		install_legacy_key
+		install_fallback_key
 	fi
 elif [ "$keyring_status" -ne 0 ]; then
 	echo "Refusing to install an unverified feed keyring." >&2
 	exit 1
 fi
 
+for key in "$KEYRING_DIR"/openwrt-packages*.pem; do
+	[ -f "$key" ] || continue
+	rm -f "$key"
+done
+
+clean_feed_file() {
+	file="$1"
+	[ -f "$file" ] || return 0
+	tmp="$file.tmp"
+	grep -vF -e "$BASE_URL" -e "$LEGACY_BASE_URL" "$file" > "$tmp" || true
+	if grep -q '[^[:space:]]' "$tmp"; then
+		mv "$tmp" "$file"
+	else
+		rm -f "$tmp" "$file"
+	fi
+}
+
 mkdir -p /etc/apk/repositories.d
+clean_feed_file "$LEGACY_FEEDS_FILE"
+clean_feed_file "$FEEDS_FILE"
 touch "$FEEDS_FILE"
-grep -vF "$BASE_URL" "$FEEDS_FILE" > "$FEEDS_FILE.tmp" || true
-echo "$FEED_URL" >> "$FEEDS_FILE.tmp"
-mv "$FEEDS_FILE.tmp" "$FEEDS_FILE"
+echo "$FEED_URL" >> "$FEEDS_FILE"
 
 echo "Configured feed: $FEED_URL"
 apk update

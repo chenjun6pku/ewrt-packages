@@ -363,7 +363,12 @@ def command_restore(args: argparse.Namespace, repo: Path) -> int:
     for package in arch_state["packages"]:
         if package["source"] in skip:
             continue
-        relative = "%s/%s/custom/%s" % (build_version, args.arch, package["file"])
+        relative = "%s/%s/%s/%s" % (
+            build_version,
+            args.arch,
+            feed_meta.FEED_PATH,
+            package["file"],
+        )
         url = "%s/%s%s" % (base_url, urllib.parse.quote(relative), cache)
         target = dest / package["file"]
         temp = dest / (package["file"] + ".part")
@@ -598,13 +603,13 @@ def command_verify_publish(args: argparse.Namespace, repo: Path) -> int:
         verify_state(state_path, Path(args.sig).resolve(), (repo / args.feed).resolve(), repo)
     public = Path(args.public).resolve()
     for arch, arch_state in state["arches"].items():
-        custom = public / state["build_version"] / arch / "custom"
-        index = custom / arch_state["index"]["file"]
+        feed_dir = public / state["build_version"] / arch / feed_meta.FEED_PATH
+        index = feed_dir / arch_state["index"]["file"]
         if not index.is_file():
             raise feed_meta.FeedError("published index missing: %s" % index)
         if index.stat().st_size != arch_state["index"]["size"] or feed_meta.sha256_file(index) != arch_state["index"]["sha256"]:
             raise feed_meta.FeedError("published index does not match state: %s" % index)
-        files = {path.name for path in custom.glob("*.apk")}
+        files = {path.name for path in feed_dir.glob("*.apk")}
         expected = {package["file"] for package in arch_state["packages"]}
         if files != expected:
             raise feed_meta.FeedError(
@@ -612,7 +617,7 @@ def command_verify_publish(args: argparse.Namespace, repo: Path) -> int:
                 % (arch, sorted(expected - files), sorted(files - expected))
             )
         for package in arch_state["packages"]:
-            path = custom / package["file"]
+            path = feed_dir / package["file"]
             if path.stat().st_size != package["size"] or feed_meta.sha256_file(path) != package["sha256"]:
                 raise feed_meta.FeedError("published package hash mismatch: %s" % path)
     print("published feed matches state")

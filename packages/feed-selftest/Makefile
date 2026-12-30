@@ -2,7 +2,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=feed-selftest
 PKG_VERSION:=1.0.0
-PKG_RELEASE:=1
+PKG_RELEASE:=2
 PKG_LICENSE:=MIT
 PKG_LICENSE_FILES:=LICENSE
 PKG_MAINTAINER:=chenjun6pku <chenjun6pku@users.noreply.github.com>
@@ -12,13 +12,13 @@ include $(INCLUDE_DIR)/package.mk
 define Package/feed-selftest
   SECTION:=utils
   CATEGORY:=Utilities
-  TITLE:=OpenWrt custom feed self-test
+  TITLE:=ewrt-packages feed self-test
   PKGARCH:=all
 endef
 
 define Package/feed-selftest/description
-  A tiny diagnostic package for verifying that the custom apk feed is
-  reachable, installable, and usable on the target device.
+  A tiny diagnostic package for verifying that the ewrt-packages apk feed
+  is reachable, installable, and usable on the target device.
 endef
 
 define Build/Prepare

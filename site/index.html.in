@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>OpenWrt Packages Feed</title>
+  <title>ewrt-packages</title>
   <style>
     :root { color-scheme: light dark; }
     body {
@@ -21,7 +21,7 @@
   </style>
 </head>
 <body>
-  <h1>OpenWrt Packages Feed</h1>
+  <h1>ewrt-packages</h1>
   <p class="muted">OpenWrt @SUPPORTED_RELEASES_TEXT@ · apk v3 · signed feed（built with @BUILD_VERSION@）</p>
 
   <h2>安装</h2>

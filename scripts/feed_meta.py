@@ -24,7 +24,13 @@ SAFE_ARCH = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 SAFE_PACKAGE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+-]*$")
 SAFE_VERSION = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+~-]*$")
 SAFE_RELEASE_CASE = re.compile(r"^[A-Za-z0-9.*?_-]+$")
-SAFE_KEY_NAME = re.compile(r"^openwrt-packages[A-Za-z0-9._-]*\.pem$")
+# Public Pages directory. The OpenWrt SDK feed name must be \w+, so workflows
+# use "ewrt" while the published path, repo and key names use "ewrt-packages".
+FEED_PATH = "ewrt-packages"
+ACTIVE_KEY_NAME = "ewrt-packages.pem"
+KEY_PREFIX = "ewrt-packages"
+LEGACY_KEY_PREFIX = "openwrt-packages"
+SAFE_KEY_NAME = re.compile(r"^" + re.escape(KEY_PREFIX) + r"[A-Za-z0-9._-]*\.pem$")
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
 
 
@@ -276,8 +282,8 @@ def validate_feed(feed: dict, repo: Path) -> None:
         active_key = next((key for key in keys if key.get("id") == active_id), None)
         if active_key and active_key.get("status") != "active":
             errors.append("feed.signing.active key must have status active")
-        if active_key and active_key.get("install_name") != "openwrt-packages.pem":
-            errors.append("the active key must use install_name openwrt-packages.pem")
+        if active_key and active_key.get("install_name") != ACTIVE_KEY_NAME:
+            errors.append("the active key must use install_name %s" % ACTIVE_KEY_NAME)
     if errors:
         raise FeedError("\n".join(errors))
 
@@ -447,8 +453,13 @@ def command_render(repo: Path, feed_path: Path, output: Path) -> int:
         pattern.replace(".*", ".x") for pattern in feed["supported_releases"]
     )
     arch_rows = "\n".join(
-        '    <tr><td>%s</td><td><code>/%s/%s/custom/packages.adb</code></td></tr>'
-        % (html.escape(arch), html.escape(build_version), html.escape(arch))
+        '    <tr><td>%s</td><td><code>/%s/%s/%s/packages.adb</code></td></tr>'
+        % (
+            html.escape(arch),
+            html.escape(build_version),
+            html.escape(arch),
+            html.escape(FEED_PATH),
+        )
         for arch in feed["arches"]
     )
     replacements = {
@@ -503,9 +514,10 @@ def command_publish_keys(repo: Path, feed_path: Path, output: Path, alias: Path 
         encoding="utf-8",
     )
     (output / "keyring.sha256").chmod(0o644)
-    for stale in output.glob("openwrt-packages*.pem"):
-        if stale.name not in {name for _, name in published}:
-            stale.unlink()
+    for pattern in (KEY_PREFIX + "*.pem", LEGACY_KEY_PREFIX + "*.pem"):
+        for stale in output.glob(pattern):
+            if stale.name not in {name for _, name in published}:
+                stale.unlink()
     if alias is not None:
         alias.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(active_path, alias)

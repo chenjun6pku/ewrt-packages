@@ -128,14 +128,14 @@ $(eval $(call BuildPackage,myplugin))
 
 ```sh
 cd /path/to/openwrt-sdk-25.12.6-x86-64
-echo "src-link custom /path/to/openwrt-packages" >> feeds.conf
-./scripts/feeds update custom
-./scripts/feeds install -p custom -f -a
+echo "src-link ewrt /path/to/ewrt-packages" >> feeds.conf
+./scripts/feeds update ewrt
+./scripts/feeds install -p ewrt -f -a
 make defconfig
 make package/myplugin/compile V=s
 ```
 
-产物在 `bin/packages/x86_64/custom/`。
+产物在 `bin/packages/x86_64/ewrt/`。
 
 ## 5. 提交前检查
 

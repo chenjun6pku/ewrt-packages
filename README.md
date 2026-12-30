@@ -1,4 +1,4 @@
-# OpenWrt Packages Feed
+# ewrt-packages
 
 面向 **OpenWrt 25.x** 的第三方 apk 软件源，用于收集和分发 OpenWrt 插件、
 LuCI 应用和 LuCI 主题。CI 使用官方 **OpenWrt 25.12.6 SDK** 构建 `.apk`，
@@ -20,7 +20,7 @@ Feed 路径中的 `25.12.6` 是**构建版本**；安装脚本接受所有 OpenW
 
 ```sh
 uclient-fetch -O /tmp/install-feed.sh \
-  https://chenjun6pku.github.io/openwrt-packages/install-feed.sh
+  https://chenjun6pku.github.io/ewrt-packages/install-feed.sh
 sh /tmp/install-feed.sh
 ```
 
@@ -32,22 +32,24 @@ sh /tmp/install-feed.sh
 <summary>不使用安装脚本时</summary>
 
 ```sh
-BASE="https://chenjun6pku.github.io/openwrt-packages"
+BASE="https://chenjun6pku.github.io/ewrt-packages"
 ARCH="$(. /etc/openwrt_release; echo "$DISTRIB_ARCH")"
 
 mkdir -p /etc/apk/keys /etc/apk/repositories.d
-uclient-fetch -O /etc/apk/keys/openwrt-packages.pem "$BASE/public-key.pem"
-touch /etc/apk/repositories.d/customfeeds.list
-grep -vF "$BASE" /etc/apk/repositories.d/customfeeds.list > /tmp/feeds.tmp || true
-echo "$BASE/25.12.6/$ARCH/custom/packages.adb" >> /tmp/feeds.tmp
-mv /tmp/feeds.tmp /etc/apk/repositories.d/customfeeds.list
+uclient-fetch -O /etc/apk/keys/ewrt-packages.pem "$BASE/public-key.pem"
+touch /etc/apk/repositories.d/ewrt-packages.list
+grep -vF "$BASE" /etc/apk/repositories.d/ewrt-packages.list > /tmp/feeds.tmp || true
+echo "$BASE/25.12.6/$ARCH/ewrt-packages/packages.adb" >> /tmp/feeds.tmp
+mv /tmp/feeds.tmp /etc/apk/repositories.d/ewrt-packages.list
 apk update
 ```
 
 </details>
 
-`/etc/apk/repositories.d/customfeeds.list` 和 `/etc/apk/keys/` 位于 `/etc`，
-sysupgrade 时通常会保留；如果没有保留，重新运行安装脚本即可。
+`/etc/apk/repositories.d/ewrt-packages.list` 和 `/etc/apk/keys/` 位于 `/etc`，
+sysupgrade 时通常会保留；如果没有保留，重新运行安装脚本即可。已有旧版
+`openwrt-packages` 源的设备，重新运行新安装脚本即可自动清理旧 feed URL、
+旧 `customfeeds.list` 条目和旧 `openwrt-packages*.pem` 公钥。
 
 ## 安装软件包
 
@@ -73,7 +75,7 @@ LuCI 页面。
 Feed 索引是动态的，包列表和版本以索引为准：
 
 ```text
-https://chenjun6pku.github.io/openwrt-packages/25.12.6/<arch>/custom/packages.adb
+https://chenjun6pku.github.io/ewrt-packages/25.12.6/<arch>/ewrt-packages/packages.adb
 ```
 
 README 不维护具体包清单；请使用 `apk search` 或 LuCI Software 查看当前内容。
@@ -125,9 +127,9 @@ apk add --upgrade <package>
 ```sh
 cd /path/to/openwrt-sdk-25.12.6-x86-64
 # 首次使用：把本仓库加入 SDK 的 feeds.conf
-echo "src-link custom /path/to/openwrt-packages" >> feeds.conf
-./scripts/feeds update custom
-./scripts/feeds install -p custom -f <pkg>
+echo "src-link ewrt /path/to/ewrt-packages" >> feeds.conf
+./scripts/feeds update ewrt
+./scripts/feeds install -p ewrt -f <pkg>
 make package/<pkg>/compile V=s
 ```
 
@@ -148,8 +150,9 @@ CI 规则：
 - feed 使用 EC P-256 私钥签名索引；`feed-state.json` 也用同一把 key 签名，供下一次增量构建验签；
 - 私钥只保存在 GitHub Actions secret `APK_PRIVATE_KEY` 中；
 - 公钥为 [keys/public-key.pem](keys/public-key.pem)，安装脚本会通过 `keys/keyring.sha256`
-  校验并安装全部 active/trusted 公钥，同时保留
-  `/etc/apk/keys/openwrt-packages.pem` 兼容路径；
+  校验并安装全部 active/trusted 公钥，固定安装名为
+  `/etc/apk/keys/ewrt-packages.pem`；从旧 `openwrt-packages` 源迁移时会清理旧
+  feed URL、旧列表文件和旧公钥；
 - 主题不再使用上游在线自更新，统一通过本 feed 的 `apk add --upgrade` 更新；
 - 密钥生成、配置和轮换见 [keys/README.md](keys/README.md)。
 

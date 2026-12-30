@@ -188,7 +188,8 @@ jobs:
         uses: openwrt/gh-action-sdk@7fc2640243284ecc44f4a9c3f749a61746ee02cb # v11
         env:
           ARCH: ${{ matrix.arch }}-${{ needs.prepare.outputs.build_version }}
-          FEEDNAME: custom
+          # OpenWrt feed names must match \w+; the published path is /ewrt-packages/.
+          FEEDNAME: ewrt
           PACKAGES: ${{ steps.packages.outputs.packages }}
           INDEX: "0"
           NO_REFRESH_CHECK: "true"
@@ -197,7 +198,7 @@ jobs:
         env:
           FULL: ${{ steps.restore.outputs.full }}
           BUILD_DIRS: ${{ matrix.build_dirs }}
-          BUILT_DIR: bin/packages/${{ matrix.arch }}/custom
+          BUILT_DIR: bin/packages/${{ matrix.arch }}/ewrt
         run: |
           set -euo pipefail
           rm -rf built-filtered
@@ -421,7 +422,7 @@ jobs:
             [ -d "$d" ] || continue
             arch="$(basename "$d")"
             mkdir -p "public/$build_version/$arch"
-            cp -a "$d" "public/$build_version/$arch/custom"
+            cp -a "$d" "public/$build_version/$arch/ewrt-packages"
           done
           cp signed/feed-state.json signed/feed-state.json.sig public/
           cp feed.json public/feed.json

@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "name": "openwrt-packages",
-  "base_url": "https://chenjun6pku.github.io/openwrt-packages",
+  "name": "ewrt-packages",
+  "base_url": "https://chenjun6pku.github.io/ewrt-packages",
   "build_version": "25.12.6",
   "supported_releases": [
     "25.*"
@@ -17,7 +17,7 @@
       {
         "id": "2026",
         "file": "keys/public-key.pem",
-        "install_name": "openwrt-packages.pem",
+        "install_name": "ewrt-packages.pem",
         "sha256": "79130b34e6e61aa15dd99ef60c4c877ddc1da7d70ad51b407c7549a3dacce930",
         "status": "active"
       }

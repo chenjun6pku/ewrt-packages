@@ -6,7 +6,7 @@
 - 源码随仓库保存，避免上游删库后无法构建，并允许本地改造；
 - 使用 GitHub Actions 和官方 OpenWrt SDK 自动构建 `.apk`；
 - 生成签名的 apk 仓库索引，发布到 GitHub Pages；
-- 设备端通过 `customfeeds.list` 直接添加为源并用 `apk` 安装。
+- 设备端通过 `ewrt-packages.list` 直接添加为源并用 `apk` 安装。
 
 ## 非目标
 
@@ -27,13 +27,13 @@
 1. **源码 feed**：本 Git 仓库。开发者可以把它加入 `feeds.conf`：
 
    ```text
-   src-git custom https://github.com/chenjun6pku/openwrt-packages.git
+   src-git ewrt https://github.com/chenjun6pku/ewrt-packages.git
    ```
 
 2. **二进制 feed**：CI 发布的静态目录，设备通过 HTTPS 访问：
 
    ```text
-   https://chenjun6pku.github.io/openwrt-packages/25.12.6/<arch>/custom/packages.adb
+   https://chenjun6pku.github.io/ewrt-packages/25.12.6/<arch>/ewrt-packages/packages.adb
    ```
 
 设备不需要 Git，也不需要构建工具。
@@ -88,7 +88,7 @@ push main / tag:
     └─ 用官方 SDK 的 apk mkndx 为每个架构生成并签名 packages.adb
     └─ 生成 feed-state.json 并用同一把私钥签名
   publish
-    └─ 校验索引哈希，组装 public/<build_version>/<arch>/custom/
+    └─ 校验索引哈希，组装 public/<build_version>/<arch>/ewrt-packages/
     └─ 渲染 install-feed.sh / index.html，发布 keyring
     └─ 部署 GitHub Pages
 ```
@@ -138,13 +138,13 @@ apk mkndx \
 ```text
 public/
 ├── 25.12.6/
-│   ├── x86_64/custom/
+│   ├── x86_64/ewrt-packages/
 │   │   ├── packages.adb
 │   │   └── *.apk
-│   ├── aarch64_cortex-a53/custom/
-│   └── mipsel_24kc/custom/
+│   ├── aarch64_cortex-a53/ewrt-packages/
+│   └── mipsel_24kc/ewrt-packages/
 ├── keys/
-│   ├── openwrt-packages.pem
+│   ├── ewrt-packages.pem
 │   └── keyring.sha256
 ├── feed.json
 ├── feed-state.json
@@ -159,16 +159,19 @@ public/
 ## 设备端
 
 ```text
-/etc/apk/keys/openwrt-packages*.pem
-/etc/apk/repositories.d/customfeeds.list
-  -> https://.../25.12.6/<arch>/custom/packages.adb
+/etc/apk/keys/ewrt-packages*.pem
+/etc/apk/repositories.d/ewrt-packages.list
+  -> https://.../25.12.6/<arch>/ewrt-packages/packages.adb
 ```
 
 `install-feed.sh` 是幂等的：它会先删除包含本 feed base URL 的旧行，再写入新行。
 它还会校验发行版和架构，避免用户在不兼容设备上得到难以理解的依赖错误。
+从旧 `openwrt-packages` 源升级安装时，脚本会迁移清理旧 feed URL、
+`customfeeds.list` 中的对应条目以及 `openwrt-packages*.pem` 公钥。
 
 公钥通过 `keys/keyring.sha256` 校验后整体安装；安装器只清理
-`openwrt-packages*.pem` 这一受管前缀，并保留 `openwrt-packages.pem` 兼容路径。
+`ewrt-packages*.pem` 这一受管前缀（并迁移清理旧 `openwrt-packages*.pem`），
+并确保 active key 固定安装为 `ewrt-packages.pem`。
 keyring 缺失时回退旧的单 key 下载；keyring 存在但格式/哈希错误时失败关闭。
 
 ## 版本管理

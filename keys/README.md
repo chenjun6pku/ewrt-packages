@@ -4,8 +4,7 @@ The binary apk feed is signed with an EC P-256 key. Only public keys belong in
 this directory and in git.
 
 - `public-key.pem` — committed; published at the root of the Pages site and
-  installed on devices as `/etc/apk/keys/openwrt-packages.pem` for backward
-  compatibility.
+  installed on devices as `/etc/apk/keys/ewrt-packages.pem`.
 - Additional `*.pem` files — optional rotation keys. `feed.json` lists their
   install names, SHA-256 hashes and status.
 - `private-key.pem` — **never committed**. Store it outside the repository and
@@ -23,7 +22,7 @@ this directory and in git.
       {
         "id": "2026",
         "file": "keys/public-key.pem",
-        "install_name": "openwrt-packages.pem",
+        "install_name": "ewrt-packages.pem",
         "sha256": "<sha256 of the PEM file>",
         "status": "active"
       }
@@ -40,18 +39,19 @@ Status values:
 - `retired` — no longer published or used to verify `feed-state.json`.
 
 The installer downloads `keys/keyring.sha256`, verifies every key's SHA-256 and
-only then installs all active/trusted keys. It prunes only
-`openwrt-packages*.pem` files that are no longer in the manifest.
+only then installs all active/trusted keys. It prunes `ewrt-packages*.pem`
+files that are no longer in the manifest and removes legacy
+`openwrt-packages*.pem` keys from the old feed name.
 
 ## Generate a key pair
 
 ```sh
-mkdir -p ~/.config/openwrt-packages
+mkdir -p ~/.config/ewrt-packages
 openssl ecparam -name prime256v1 -genkey -noout \
-  -out ~/.config/openwrt-packages/private-key.pem
-openssl ec -in ~/.config/openwrt-packages/private-key.pem -pubout \
+  -out ~/.config/ewrt-packages/private-key.pem
+openssl ec -in ~/.config/ewrt-packages/private-key.pem -pubout \
   -out keys/public-key.pem
-chmod 600 ~/.config/openwrt-packages/private-key.pem
+chmod 600 ~/.config/ewrt-packages/private-key.pem
 sha256sum keys/public-key.pem
 ```
 
@@ -62,20 +62,20 @@ private key's DER public key with the active public key.
 ## Configure GitHub Actions
 
 ```sh
-gh secret set APK_PRIVATE_KEY < ~/.config/openwrt-packages/private-key.pem
+gh secret set APK_PRIVATE_KEY < ~/.config/ewrt-packages/private-key.pem
 ```
 
 ## Rotation
 
 1. Add the new public key as a `trusted` entry in `feed.json` (keep the old
    `active` entry) and publish a release. Give the pending key a distinct
-   `install_name` such as `openwrt-packages-2027.pem`; the active key must keep
-   `openwrt-packages.pem`. The keyring now contains both keys.
+   `install_name` such as `ewrt-packages-2027.pem`; the active key must keep
+   `ewrt-packages.pem`. The keyring now contains both keys.
 2. Have devices re-run `install-feed.sh` during the grace period so they trust
    both keys. The old index is still signed by the old key.
 3. Change `APK_PRIVATE_KEY`, make the new key `active` with
-   `install_name: openwrt-packages.pem`, give the old key a distinct install
-   name (for example `openwrt-packages-2026.pem`) and keep it `trusted`, then
+   `install_name: ewrt-packages.pem`, give the old key a distinct install
+   name (for example `ewrt-packages-2026.pem`) and keep it `trusted`, then
    publish a release. Devices that already trusted the new key can verify the
    new index even if they have not re-run the installer again.
 4. After devices have migrated, mark the old key `retired` and publish again.
