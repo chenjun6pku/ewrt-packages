@@ -11,6 +11,7 @@ on:
       - 'keys/**'
       - 'site/**'
       - 'feed.json'
+      - '.github/actions/**'
       - '.github/workflows/release.yml'
   workflow_dispatch:
     inputs:
