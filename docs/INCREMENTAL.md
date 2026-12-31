@@ -65,7 +65,7 @@ state 存在但签名/结构无效时，流程**失败**；只有显式 `full_bu
 
 1. prepare 把上一版 state 上传为 1 天有效的 `feed-state` artifact。
 2. build job 验签 state，只下载本架构需要保留的 `.apk`，逐个校验 sha256/size。
-3. 只编译 `build_dirs` 中的包。`gh-action-sdk` 的 `PACKAGES` 为空时**必须跳过 action**，
+3. 只编译 `build_dirs` 中的包。SDK 构建 action 的 `PACKAGES` 为空时**必须跳过**，
    否则 action 会构建整个 feed。
 4. 新产物按 `apk adbdump --format json` 的 `origin` 过滤，只接受属于 `build_dirs` 的包；
    依赖副作用产物不会覆盖已恢复的旧包。
