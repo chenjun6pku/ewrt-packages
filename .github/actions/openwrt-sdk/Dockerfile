@@ -9,5 +9,12 @@ LABEL "com.github.actions.name"="OpenWrt SDK"
 # OpenWrt CDN endpoint instead (same fix as openwrt/docker PR #216).
 ENV FILE_HOST=https://downloads.cdn.openwrt.org
 
+# setup.sh has no timeout and wget may hang on an unreachable IPv6 path
+# from hosted runners. Force IPv4 and bound connection retries.
+USER root
+RUN sed -i 's/wget -nv/wget -nv -4 --timeout=60 --tries=3/' /builder/setup.sh \
+    && grep -q 'wget -nv -4 --timeout=60 --tries=3' /builder/setup.sh
+USER 1000:1000
+
 ADD entrypoint.sh /
 ENTRYPOINT ["/entrypoint.sh"]
