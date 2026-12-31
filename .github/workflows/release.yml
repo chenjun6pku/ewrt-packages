@@ -185,14 +185,14 @@ jobs:
 
       - name: Build packages
         if: steps.packages.outputs.packages != ''
-        uses: openwrt/gh-action-sdk@7fc2640243284ecc44f4a9c3f749a61746ee02cb # v11
-        env:
-          ARCH: ${{ matrix.arch }}-${{ needs.prepare.outputs.build_version }}
+        uses: ./.github/actions/openwrt-sdk
+        with:
+          arch: ${{ matrix.arch }}-${{ needs.prepare.outputs.build_version }}
           # OpenWrt feed names must match \w+; the published path is /ewrt-packages/.
-          FEEDNAME: ewrt
-          PACKAGES: ${{ steps.packages.outputs.packages }}
-          INDEX: "0"
-          NO_REFRESH_CHECK: "true"
+          feedname: ewrt
+          packages: ${{ steps.packages.outputs.packages }}
+          index: "0"
+          no-refresh-check: "true"
 
       - name: Filter built artifacts by source origin
         env:

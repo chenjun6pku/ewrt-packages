@@ -206,7 +206,10 @@ keyring 缺失时回退旧的单 key 下载；keyring 存在但格式/哈希错�
 - 保护 `main` 分支，禁止直接 push（建议）；
 - 私钥不外泄；如果怀疑泄露，按 `keys/README.md` 的双 key 过渡流程轮换；
 - 公开仓库的 fork PR 不会获得 secret，CI 只在 PR 上做无签名编译；
-- 残余风险：`gh-action-sdk` 内部仍使用可变的 SDK base image tag 和嵌套 action 标签；
+- build job 使用仓库内 `.github/actions/openwrt-sdk` 封装官方 SDK 容器，并覆盖
+  `FILE_HOST=https://downloads.openwrt.org`，避免旧 snapshot 镜像中的内部 mirror
+  地址失效；上游 `entrypoint.sh` 固定到 commit 并校验 SHA-256；
+- 残余风险：SDK base image 仍使用可变的 `25.12.6` arch/image tag；
   build job 本身无 secret，签名侧已固定镜像 digest，后续如需完全闭环可改用受控镜像源。
 
 ## 未来扩展
