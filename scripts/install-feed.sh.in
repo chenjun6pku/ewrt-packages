@@ -44,7 +44,7 @@ case "${DISTRIB_ARCH:-}" in
 		;;
 esac
 
-FEED_URL="$BASE_URL/$BUILD_VERSION/$arch/ewrt-packages/packages.adb"
+FEED_URL="$BASE_URL/$BUILD_VERSION/$arch/ewrt/packages.adb"
 TMP_DIR="$(mktemp -d /tmp/ewrt-packages-keys.XXXXXX)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 

@@ -61,7 +61,7 @@ jobs:
         uses: ./.github/actions/openwrt-sdk
         with:
           arch: x86_64-${{ steps.feed.outputs.build_version }}
-          # OpenWrt feed names must match \w+; the published path is /ewrt-packages/.
+          # OpenWrt feed names must match \w+; the published path is /ewrt/.
           feedname: ewrt
           packages: ${{ steps.changed.outputs.list }}
           index: "0"

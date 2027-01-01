@@ -189,7 +189,7 @@ jobs:
         uses: ./.github/actions/openwrt-sdk
         with:
           arch: ${{ matrix.arch }}-${{ needs.prepare.outputs.build_version }}
-          # OpenWrt feed names must match \w+; the published path is /ewrt-packages/.
+          # OpenWrt feed names must match \w+; the published path is /ewrt/.
           feedname: ewrt
           packages: ${{ steps.packages.outputs.packages }}
           index: "0"
@@ -423,7 +423,7 @@ jobs:
             [ -d "$d" ] || continue
             arch="$(basename "$d")"
             mkdir -p "public/$build_version/$arch"
-            cp -a "$d" "public/$build_version/$arch/ewrt-packages"
+            cp -a "$d" "public/$build_version/$arch/ewrt"
           done
           cp signed/feed-state.json signed/feed-state.json.sig public/
           cp feed.json public/feed.json

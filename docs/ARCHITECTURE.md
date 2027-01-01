@@ -33,7 +33,7 @@
 2. **二进制 feed**：CI 发布的静态目录，设备通过 HTTPS 访问：
 
    ```text
-   https://chenjun6pku.github.io/ewrt-packages/25.12.6/<arch>/ewrt-packages/packages.adb
+   https://chenjun6pku.github.io/ewrt-packages/25.12.6/<arch>/ewrt/packages.adb
    ```
 
 设备不需要 Git，也不需要构建工具。
@@ -88,7 +88,7 @@ push main / tag:
     └─ 用官方 SDK 的 apk mkndx 为每个架构生成并签名 packages.adb
     └─ 生成 feed-state.json 并用同一把私钥签名
   publish
-    └─ 校验索引哈希，组装 public/<build_version>/<arch>/ewrt-packages/
+    └─ 校验索引哈希，组装 public/<build_version>/<arch>/ewrt/
     └─ 渲染 install-feed.sh / index.html，发布 keyring
     └─ 部署 GitHub Pages
 ```
@@ -138,11 +138,11 @@ apk mkndx \
 ```text
 public/
 ├── 25.12.6/
-│   ├── x86_64/ewrt-packages/
+│   ├── x86_64/ewrt/
 │   │   ├── packages.adb
 │   │   └── *.apk
-│   ├── aarch64_cortex-a53/ewrt-packages/
-│   └── mipsel_24kc/ewrt-packages/
+│   ├── aarch64_cortex-a53/ewrt/
+│   └── mipsel_24kc/ewrt/
 ├── keys/
 │   ├── ewrt-packages.pem
 │   └── keyring.sha256
@@ -161,7 +161,7 @@ public/
 ```text
 /etc/apk/keys/ewrt-packages*.pem
 /etc/apk/repositories.d/customfeeds.list
-  -> https://.../25.12.6/<arch>/ewrt-packages/packages.adb
+  -> https://.../25.12.6/<arch>/ewrt/packages.adb
 ```
 
 `install-feed.sh` 是幂等的：它会先删除包含本 feed base URL 的旧行，再写入新行。

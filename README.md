@@ -39,7 +39,7 @@ mkdir -p /etc/apk/keys /etc/apk/repositories.d
 uclient-fetch -O /etc/apk/keys/ewrt-packages.pem "$BASE/public-key.pem"
 touch /etc/apk/repositories.d/customfeeds.list
 grep -vF "$BASE" /etc/apk/repositories.d/customfeeds.list > /tmp/feeds.tmp || true
-echo "$BASE/25.12.6/$ARCH/ewrt-packages/packages.adb" >> /tmp/feeds.tmp
+echo "$BASE/25.12.6/$ARCH/ewrt/packages.adb" >> /tmp/feeds.tmp
 mv /tmp/feeds.tmp /etc/apk/repositories.d/customfeeds.list
 apk update
 ```
@@ -76,7 +76,7 @@ LuCI 页面。
 Feed 索引是动态的，包列表和版本以索引为准：
 
 ```text
-https://chenjun6pku.github.io/ewrt-packages/25.12.6/<arch>/ewrt-packages/packages.adb
+https://chenjun6pku.github.io/ewrt-packages/25.12.6/<arch>/ewrt/packages.adb
 ```
 
 README 不维护具体包清单；请使用 `apk search` 或 LuCI Software 查看当前内容。

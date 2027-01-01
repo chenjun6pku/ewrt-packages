@@ -24,9 +24,8 @@ SAFE_ARCH = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 SAFE_PACKAGE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+-]*$")
 SAFE_VERSION = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+~-]*$")
 SAFE_RELEASE_CASE = re.compile(r"^[A-Za-z0-9.*?_-]+$")
-# Public Pages directory. The OpenWrt SDK feed name must be \w+, so workflows
-# use "ewrt" while the published path, repo and key names use "ewrt-packages".
-FEED_PATH = "ewrt-packages"
+# Public Pages feed directory, matching the OpenWrt SDK feed name.
+FEED_PATH = "ewrt"
 ACTIVE_KEY_NAME = "ewrt-packages.pem"
 KEY_PREFIX = "ewrt-packages"
 LEGACY_KEY_PREFIX = "openwrt-packages"
