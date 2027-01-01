@@ -6,7 +6,7 @@
 - 源码随仓库保存，避免上游删库后无法构建，并允许本地改造；
 - 使用 GitHub Actions 和官方 OpenWrt SDK 自动构建 `.apk`；
 - 生成签名的 apk 仓库索引，发布到 GitHub Pages；
-- 设备端通过 `ewrt-packages.list` 直接添加为源并用 `apk` 安装。
+- 设备端通过官方约定的 `customfeeds.list` 添加为源并用 `apk` 安装。
 
 ## 非目标
 
@@ -160,14 +160,14 @@ public/
 
 ```text
 /etc/apk/keys/ewrt-packages*.pem
-/etc/apk/repositories.d/ewrt-packages.list
+/etc/apk/repositories.d/customfeeds.list
   -> https://.../25.12.6/<arch>/ewrt-packages/packages.adb
 ```
 
 `install-feed.sh` 是幂等的：它会先删除包含本 feed base URL 的旧行，再写入新行。
 它还会校验发行版和架构，避免用户在不兼容设备上得到难以理解的依赖错误。
-从旧 `openwrt-packages` 源升级安装时，脚本会迁移清理旧 feed URL、
-`customfeeds.list` 中的对应条目以及 `openwrt-packages*.pem` 公钥。
+从旧 `openwrt-packages` 源升级安装时，脚本会迁移清理旧 feed URL 以及
+`openwrt-packages*.pem` 公钥。
 
 公钥通过 `keys/keyring.sha256` 校验后整体安装；安装器只清理
 `ewrt-packages*.pem` 这一受管前缀（并迁移清理旧 `openwrt-packages*.pem`），

@@ -37,19 +37,20 @@ ARCH="$(. /etc/openwrt_release; echo "$DISTRIB_ARCH")"
 
 mkdir -p /etc/apk/keys /etc/apk/repositories.d
 uclient-fetch -O /etc/apk/keys/ewrt-packages.pem "$BASE/public-key.pem"
-touch /etc/apk/repositories.d/ewrt-packages.list
-grep -vF "$BASE" /etc/apk/repositories.d/ewrt-packages.list > /tmp/feeds.tmp || true
+touch /etc/apk/repositories.d/customfeeds.list
+grep -vF "$BASE" /etc/apk/repositories.d/customfeeds.list > /tmp/feeds.tmp || true
 echo "$BASE/25.12.6/$ARCH/ewrt-packages/packages.adb" >> /tmp/feeds.tmp
-mv /tmp/feeds.tmp /etc/apk/repositories.d/ewrt-packages.list
+mv /tmp/feeds.tmp /etc/apk/repositories.d/customfeeds.list
 apk update
 ```
 
 </details>
 
-`/etc/apk/repositories.d/ewrt-packages.list` 和 `/etc/apk/keys/` 位于 `/etc`，
+`/etc/apk/repositories.d/customfeeds.list` 和 `/etc/apk/keys/` 位于 `/etc`，
 sysupgrade 时通常会保留；如果没有保留，重新运行安装脚本即可。已有旧版
 `openwrt-packages` 源的设备，重新运行新安装脚本即可自动清理旧 feed URL、
-旧 `customfeeds.list` 条目和旧 `openwrt-packages*.pem` 公钥。
+旧 `openwrt-packages*.pem` 公钥。如果曾安装过中间版本，请手动删除遗留的
+`/etc/apk/repositories.d/ewrt-packages.list`。
 
 ## 安装软件包
 

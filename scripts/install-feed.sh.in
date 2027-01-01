@@ -9,8 +9,7 @@ KEYRING_DIR="/etc/apk/keys"
 KEY_NAME="ewrt-packages.pem"
 KEY_PATH="$KEYRING_DIR/$KEY_NAME"
 FALLBACK_KEY_URL="$BASE_URL/public-key.pem"
-FEEDS_FILE="/etc/apk/repositories.d/ewrt-packages.list"
-LEGACY_FEEDS_FILE="/etc/apk/repositories.d/customfeeds.list"
+FEEDS_FILE="/etc/apk/repositories.d/customfeeds.list"
 LEGACY_BASE_URL="https://chenjun6pku.github.io/openwrt-packages"
 
 [ "$(id -u)" = "0" ] || {
@@ -235,7 +234,6 @@ clean_feed_file() {
 }
 
 mkdir -p /etc/apk/repositories.d
-clean_feed_file "$LEGACY_FEEDS_FILE"
 clean_feed_file "$FEEDS_FILE"
 touch "$FEEDS_FILE"
 echo "$FEED_URL" >> "$FEEDS_FILE"
